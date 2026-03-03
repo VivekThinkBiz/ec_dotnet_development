@@ -46,4 +46,9 @@ public class ProductResponse
     public DateTime CreatedAt { get; set; }
 
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
+    /// List of product images.
+    /// </summary>
+    public List<ProductImageResponse> Images { get; set; } = new();
 }

@@ -17,4 +17,9 @@ public class ApiResponse<T>
     public ApiError? Errors { get; set; }
 
     public string CorrelationId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Pagination metadata for paginated responses.
+    /// </summary>
+    public PaginationMetadata? Pagination { get; set; }
 }
