@@ -11,6 +11,11 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 
+// Required: PostgreSQL schema uses 'timestamp without time zone'.
+// Npgsql 6+ treats DateTime.UtcNow (Kind=UTC) as incompatible with that type.
+// This switch restores legacy behavior so UTC timestamps are accepted.
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();

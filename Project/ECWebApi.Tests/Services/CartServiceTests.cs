@@ -1,4 +1,4 @@
-using ECWebApi.Entities.Entities;
+﻿using ECWebApi.Entities.Entities;
 using ECWebApi.Repositories.Interfaces;
 using ECWebApi.Repositories.Models.Cart;
 using ECWebApi.Services.Services;
@@ -59,10 +59,27 @@ public class CartServiceTests
     }
 
     [Fact]
+    public async Task AddToCartAsync_WhenCustomerNotFound_ShouldThrowKeyNotFoundException()
+    {
+        var cartRepoMock = new Mock<ICartRepo>();
+        var productsRepoMock = new Mock<IProductsRepo>();
+        cartRepoMock.Setup(repo => repo.GetCustomerByIdAsync(99)).ReturnsAsync((Customer?)null);
+        var service = new CartService(cartRepoMock.Object, productsRepoMock.Object);
+
+        var request = new AddToCartRequest { CustomerId = 99, ProductId = 1, Quantity = 1 };
+
+        var action = async () => await service.AddToCartAsync(request);
+
+        await action.Should().ThrowAsync<KeyNotFoundException>()
+            .WithMessage(ServiceMessages.CustomerNotFound);
+    }
+
+    [Fact]
     public async Task AddToCartAsync_WhenProductNotFound_ShouldThrowKeyNotFoundException()
     {
         var cartRepoMock = new Mock<ICartRepo>();
         var productsRepoMock = new Mock<IProductsRepo>();
+        cartRepoMock.Setup(repo => repo.GetCustomerByIdAsync(1)).ReturnsAsync(BuildCustomer(1));
         productsRepoMock.Setup(repo => repo.GetProductByIdAsync(99)).ReturnsAsync((Product?)null);
         var service = new CartService(cartRepoMock.Object, productsRepoMock.Object);
 
@@ -79,6 +96,7 @@ public class CartServiceTests
     {
         var cartRepoMock = new Mock<ICartRepo>();
         var productsRepoMock = new Mock<IProductsRepo>();
+        cartRepoMock.Setup(repo => repo.GetCustomerByIdAsync(1)).ReturnsAsync(BuildCustomer(1));
         productsRepoMock.Setup(repo => repo.GetProductByIdAsync(1))
             .ReturnsAsync(BuildProduct(isActive: false, isOutOfStock: false));
         var service = new CartService(cartRepoMock.Object, productsRepoMock.Object);
@@ -96,6 +114,7 @@ public class CartServiceTests
     {
         var cartRepoMock = new Mock<ICartRepo>();
         var productsRepoMock = new Mock<IProductsRepo>();
+        cartRepoMock.Setup(repo => repo.GetCustomerByIdAsync(1)).ReturnsAsync(BuildCustomer(1));
         productsRepoMock.Setup(repo => repo.GetProductByIdAsync(1))
             .ReturnsAsync(BuildProduct(isActive: true, isOutOfStock: true));
         var service = new CartService(cartRepoMock.Object, productsRepoMock.Object);
@@ -113,6 +132,7 @@ public class CartServiceTests
     {
         var cartRepoMock = new Mock<ICartRepo>();
         var productsRepoMock = new Mock<IProductsRepo>();
+        cartRepoMock.Setup(repo => repo.GetCustomerByIdAsync(1)).ReturnsAsync(BuildCustomer(1));
         productsRepoMock.Setup(repo => repo.GetProductByIdAsync(1))
             .ReturnsAsync(BuildProduct(isActive: true, isOutOfStock: false, isLimitedQuantity: true, availableStock: 3));
         var service = new CartService(cartRepoMock.Object, productsRepoMock.Object);
@@ -131,6 +151,7 @@ public class CartServiceTests
         var cartRepoMock = new Mock<ICartRepo>();
         var productsRepoMock = new Mock<IProductsRepo>();
 
+        cartRepoMock.Setup(repo => repo.GetCustomerByIdAsync(1)).ReturnsAsync(BuildCustomer(1));
         var product = BuildProduct(isActive: true, isOutOfStock: false);
         productsRepoMock.Setup(repo => repo.GetProductByIdAsync(1)).ReturnsAsync(product);
 
@@ -163,6 +184,7 @@ public class CartServiceTests
         var cartRepoMock = new Mock<ICartRepo>();
         var productsRepoMock = new Mock<IProductsRepo>();
 
+        cartRepoMock.Setup(repo => repo.GetCustomerByIdAsync(1)).ReturnsAsync(BuildCustomer(1));
         var product = BuildProduct(isActive: true, isOutOfStock: false);
         productsRepoMock.Setup(repo => repo.GetProductByIdAsync(1)).ReturnsAsync(product);
 
@@ -195,6 +217,7 @@ public class CartServiceTests
         var cartRepoMock = new Mock<ICartRepo>();
         var productsRepoMock = new Mock<IProductsRepo>();
 
+        cartRepoMock.Setup(repo => repo.GetCustomerByIdAsync(1)).ReturnsAsync(BuildCustomer(1));
         var product = BuildProduct(isActive: true, isOutOfStock: false, isLimitedQuantity: false, availableStock: null);
         productsRepoMock.Setup(repo => repo.GetProductByIdAsync(1)).ReturnsAsync(product);
 
@@ -214,6 +237,19 @@ public class CartServiceTests
         var action = async () => await service.AddToCartAsync(request);
 
         await action.Should().NotThrowAsync();
+    }
+
+    private static Customer BuildCustomer(long id)
+    {
+        return new Customer
+        {
+            Id = id,
+            Email = $"customer{id}@example.com",
+            Name = $"Customer {id}",
+            Status = "active",
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
     }
 
     private static Product BuildProduct(

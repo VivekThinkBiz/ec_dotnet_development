@@ -9,6 +9,8 @@ public static class ServiceMessages
 
     public const string InvalidCustomerId = "Customer id must be greater than zero.";
 
+    public const string CustomerNotFound = "No customer found for the requested id.";
+
     public const string InvalidQuantity = "Quantity must be greater than zero.";
 
     public const string ProductNotFound = "No product found for the requested id.";

@@ -19,6 +19,13 @@ public class CartRepo : ICartRepo
         _dbContext = dbContext;
     }
 
+    public async Task<Customer?> GetCustomerByIdAsync(long customerId)
+    {
+        return await _dbContext.Customers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == customerId);
+    }
+
     public async Task<Order?> GetCartByCustomerIdAsync(long customerId)
     {
         return await _dbContext.Orders
@@ -28,14 +35,16 @@ public class CartRepo : ICartRepo
 
     public async Task<Order> CreateCartAsync(long customerId)
     {
+        var now = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+
         var cart = new Order
         {
             CustomerId = customerId,
             Status = CartStatus,
             Currency = "JPY",
             TotalCents = 0,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
+            CreatedAt = now,
+            UpdatedAt = now
         };
 
         _dbContext.Orders.Add(cart);
@@ -52,14 +61,16 @@ public class CartRepo : ICartRepo
 
     public async Task<OrderItem> AddCartItemAsync(long orderId, long productId, int quantity, int unitPriceCents)
     {
+        var now = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+
         var orderItem = new OrderItem
         {
             OrderId = orderId,
             ProductId = productId,
             Quantity = quantity,
             UnitPriceCents = unitPriceCents,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
+            CreatedAt = now,
+            UpdatedAt = now
         };
 
         _dbContext.OrderItems.Add(orderItem);
@@ -71,7 +82,7 @@ public class CartRepo : ICartRepo
     public async Task<OrderItem> UpdateCartItemAsync(OrderItem existingItem, int quantity)
     {
         existingItem.Quantity = quantity;
-        existingItem.UpdatedAt = DateTime.UtcNow;
+        existingItem.UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
 
         await _dbContext.SaveChangesAsync();
 

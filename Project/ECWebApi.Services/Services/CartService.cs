@@ -37,6 +37,13 @@ public class CartService : ICartService
             throw new ArgumentException(ServiceMessages.InvalidQuantity);
         }
 
+        var customer = await _cartRepo.GetCustomerByIdAsync(request.CustomerId);
+
+        if (customer is null)
+        {
+            throw new KeyNotFoundException(ServiceMessages.CustomerNotFound);
+        }
+
         var product = await _productsRepo.GetProductByIdAsync(request.ProductId);
 
         if (product is null)

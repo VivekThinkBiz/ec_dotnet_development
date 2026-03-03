@@ -7,6 +7,8 @@ namespace ECWebApi.Repositories.Interfaces;
 /// </summary>
 public interface ICartRepo
 {
+    Task<Customer?> GetCustomerByIdAsync(long customerId);
+
     Task<Order?> GetCartByCustomerIdAsync(long customerId);
 
     Task<Order> CreateCartAsync(long customerId);
