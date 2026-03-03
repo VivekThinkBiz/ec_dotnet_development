@@ -1,0 +1,6 @@
+@ECWebApi_HostAddress = http://localhost:5081
+
+GET {{ECWebApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

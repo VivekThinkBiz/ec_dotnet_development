@@ -1,0 +1,25 @@
+## Build output
+bin/
+obj/
+
+## Visual Studio files
+.vs/
+
+## User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Rider / JetBrains
+.idea/
+*.DotSettings.user
+
+## OS files
+.DS_Store
+Thumbs.db
+
+## Environment & secrets
+*.env
+appsettings.Development.json
+secrets.json
