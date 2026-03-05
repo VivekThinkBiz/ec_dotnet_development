@@ -24,6 +24,7 @@ public class CategoriesController : ControllerBase
     /// <summary>
     /// Gets a minimal list of active categories.
     /// </summary>
+    [AllowAnonymous]
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<List<CategoryListResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]

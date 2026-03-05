@@ -26,14 +26,14 @@ public class StaticBearerAuthenticationHandler : AuthenticationHandler<Authentic
     {
         if (!Request.Headers.TryGetValue("Authorization", out var authorizationHeader))
         {
-            return Task.FromResult(AuthenticateResult.Fail("Missing Authorization header."));
+            return Task.FromResult(AuthenticateResult.NoResult());
         }
 
         var headerValue = authorizationHeader.ToString();
 
         if (!headerValue.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
         {
-            return Task.FromResult(AuthenticateResult.Fail("Invalid Authorization header format."));
+            return Task.FromResult(AuthenticateResult.NoResult());
         }
 
         var token = headerValue["Bearer ".Length..].Trim();
