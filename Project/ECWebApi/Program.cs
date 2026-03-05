@@ -1,6 +1,5 @@
 using System.Threading.RateLimiting;
 using ECWebApi.Middleware;
-using ECWebApi.Security;
 using ECWebApi.Entities;
 using ECWebApi.Repositories.Interfaces;
 using ECWebApi.Repositories.Repositories;
@@ -10,9 +9,11 @@ using ECWebApi.Services.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
+using ECWebApi.Utility;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ─── Service Registrations ─────────────────────────────────────────────────
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -50,6 +51,7 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
+// ─── CORS ──────────────────────────────────────────────────────────────────
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy => policy
@@ -58,6 +60,7 @@ builder.Services.AddCors(options =>
         .AllowAnyMethod());
 });
 
+// ─── Rate Limiting ─────────────────────────────────────────────────────────
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -73,38 +76,51 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 
+// ─── Database Configuration ────────────────────────────────────────────────
 builder.Services.AddDbContext<ECWebApiDbContext>(options =>
 {
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
 
-builder.Services.Configure<StaticBearerTokenOptions>(builder.Configuration.GetSection("StaticBearerToken"));
-
+// ─── Authentication & Authorization ───────────────────────────────────────
+// BearerSchemeHandler bridges ASP.NET Core's [Authorize] system with
+// the custom BearerAuthenticationMiddleware that performs the actual token validation.
 builder.Services
     .AddAuthentication("Bearer")
-    .AddScheme<AuthenticationSchemeOptions, StaticBearerAuthenticationHandler>("Bearer", _ => { });
+    .AddScheme<AuthenticationSchemeOptions, BearerSchemeHandler>("Bearer", _ => { });
 
 builder.Services.AddAuthorization();
+
+// ─── AutoMapper ────────────────────────────────────────────────────────────
 builder.Services.AddAutoMapper(typeof(ProductMappingProfile).Assembly);
 
+// ─── Dependency Injections ─────────────────────────────────────────────────
 builder.Services.AddScoped<IProductsRepo, ProductsRepo>();
 builder.Services.AddScoped<IProductsService, ProductsService>();
 
 var app = builder.Build();
 
+// ─── Middleware Pipeline ────────────────────────────────────────────────────
+
 app.UseSwagger();
 app.UseSwaggerUI();
-
-app.UseMiddleware<CorrelationIdMiddleware>();
-app.UseMiddleware<GlobalExceptionMiddleware>();
-app.UseMiddleware<RequestLoggingMiddleware>();
 
 app.UseHttpsRedirection();
 app.UseCors("AllowAll");
 app.UseRateLimiter();
+
+// Explicit UseRouting is required here so that endpoint metadata
+// (e.g. [AllowAnonymous]) is available inside BearerAuthenticationMiddleware.
+app.UseRouting();
+
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseMiddleware<RequestPipelineMiddleware>();
+app.UseMiddleware<BearerAuthenticationMiddleware>();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
+// ─── Endpoint Mapping ──────────────────────────────────────────────────────
 app.MapControllers();
 
 await app.RunAsync();
